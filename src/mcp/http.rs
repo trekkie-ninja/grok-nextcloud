@@ -3,7 +3,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -16,6 +16,9 @@ use super::tools::{call_tool, tool_definitions};
 use crate::config::{extract_bearer_token, tokens_equal, AppConfig};
 use crate::guardrails::Guardrails;
 use crate::nextcloud::NextcloudClient;
+
+/// Upper bound for a single MCP JSON-RPC POST body.
+pub const MAX_MCP_BODY_BYTES: usize = 1_048_576;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -43,6 +46,7 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/mcp", get(mcp_get).post(mcp_post).delete(mcp_delete))
+        .layer(DefaultBodyLimit::max(MAX_MCP_BODY_BYTES))
         .with_state(state)
 }
 
@@ -94,6 +98,18 @@ async fn mcp_delete(State(state): State<AppState>, headers: HeaderMap) -> Respon
 async fn mcp_post(State(state): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
     if let Err(resp) = authorize(&state, &headers) {
         return resp;
+    }
+
+    if body.len() > MAX_MCP_BODY_BYTES {
+        return (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            Json(JsonRpcResponse::error(
+                None,
+                -32600,
+                "Request body exceeds the 1 MiB limit",
+            )),
+        )
+            .into_response();
     }
 
     let parsed: Value = match serde_json::from_slice(&body) {

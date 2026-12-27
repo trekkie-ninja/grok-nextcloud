@@ -112,7 +112,7 @@ pub async fn run() -> Result<()> {
             let client = NextcloudClient::new(&config)?;
             let status = client.server_status().await?;
             println!("Connected to Nextcloud {}", status.version_string);
-            println!("User: {} ({})", status.display_name, status.user_id);
+            println!("User: {}", status.display_name);
             if let Some(used) = status.quota.used {
                 print!("Quota used: {used} bytes");
                 if let Some(total) = status.quota.total {

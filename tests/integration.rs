@@ -104,6 +104,21 @@ async fn health_is_unauthenticated() {
 }
 
 #[tokio::test]
+async fn mcp_rejects_oversized_body() {
+    let harness = start(false, vec![]).await;
+    let oversized = vec![b'a'; grok_nextcloud::mcp::http::MAX_MCP_BODY_BYTES + 1];
+    let response = reqwest::Client::new()
+        .post(format!("http://{}/mcp", harness.mcp))
+        .bearer_auth(&harness.token)
+        .header("content-type", "application/json")
+        .body(oversized)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 413);
+}
+
+#[tokio::test]
 async fn mcp_requires_bearer_token() {
     let harness = start(false, vec![]).await;
     let (status, _) = rpc(
