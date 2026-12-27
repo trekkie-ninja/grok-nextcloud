@@ -43,3 +43,12 @@ jobs:
         uses: github/codeql-action/analyze@v4
         with:
           category: "/language:${{ matrix.language }}"
+        env:
+          # Load the in-repo model pack that declares bounded_mcp_body as a
+          # deserialization barrier. Advanced setup does not always pick up
+          # local packs unless these flags are set.
+          CODEQL_ACTION_EXTRA_OPTIONS: >-
+            {"database":{"run-queries":[
+            "--additional-packs=${{ github.workspace }}/.github/codeql/extensions",
+            "--extension-packs=trekkie-ninja/grok-nextcloud-rust-models"]}}
+

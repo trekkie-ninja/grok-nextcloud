@@ -100,21 +100,20 @@ async fn mcp_post(State(state): State<AppState>, headers: HeaderMap, body: Bytes
         return resp;
     }
 
-    if body.len() > MAX_MCP_BODY_BYTES {
-        return (
-            StatusCode::PAYLOAD_TOO_LARGE,
-            Json(JsonRpcResponse::error(
-                None,
-                -32600,
-                "Request body exceeds the 1 MiB limit",
-            )),
-        )
-            .into_response();
-    }
-
-    let parsed: Value = match serde_json::from_slice(&body) {
+    let parsed: Value = match parse_bounded_mcp_json(&body) {
         Ok(value) => value,
-        Err(_) => {
+        Err(McpBodyError::TooLarge) => {
+            return (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                Json(JsonRpcResponse::error(
+                    None,
+                    -32600,
+                    "Request body exceeds the 1 MiB limit",
+                )),
+            )
+                .into_response();
+        }
+        Err(McpBodyError::InvalidJson) => {
             return (
                 StatusCode::BAD_REQUEST,
                 Json(JsonRpcResponse::error(None, -32700, "Parse error")),
@@ -265,6 +264,26 @@ fn json_rpc_response(body: Value, session: Option<String>) -> Response {
     response
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum McpBodyError {
+    TooLarge,
+    InvalidJson,
+}
+
+/// Return the body only when it is within [`MAX_MCP_BODY_BYTES`].
+///
+/// The validated bytes leave through the return value so callers cannot parse
+/// the original buffer without going through this check. CodeQL models this
+/// function as an `unsafe-deserialization` barrier.
+fn bounded_mcp_body(body: &[u8]) -> Option<&[u8]> {
+    (body.len() <= MAX_MCP_BODY_BYTES).then_some(body)
+}
+
+fn parse_bounded_mcp_json(body: &[u8]) -> Result<Value, McpBodyError> {
+    let body = bounded_mcp_body(body).ok_or(McpBodyError::TooLarge)?;
+    serde_json::from_slice(body).map_err(|_| McpBodyError::InvalidJson)
+}
+
 fn authorize(state: &AppState, headers: &HeaderMap) -> Result<(), Response> {
     if !is_allowed_origin(headers, &state.config.bind) {
         return Err((
@@ -321,4 +340,30 @@ fn is_allowed_host(headers: &HeaderMap, bind: &str) -> bool {
         || hostname == bind
         || hostname.ends_with(".ts.net")
         || hostname.starts_with("100.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bounded_body_accepts_limit_and_rejects_one_more() {
+        let at_limit = vec![b' '; MAX_MCP_BODY_BYTES];
+        assert_eq!(
+            bounded_mcp_body(&at_limit).map(<[u8]>::len),
+            Some(MAX_MCP_BODY_BYTES)
+        );
+        let over = vec![b' '; MAX_MCP_BODY_BYTES + 1];
+        assert!(bounded_mcp_body(&over).is_none());
+    }
+
+    #[test]
+    fn oversized_valid_json_never_reaches_the_parser() {
+        let mut body = Vec::with_capacity(MAX_MCP_BODY_BYTES + 3);
+        body.push(b'"');
+        body.resize(MAX_MCP_BODY_BYTES + 1, b'a');
+        body.push(b'"');
+        assert!(serde_json::from_slice::<Value>(&body).is_ok());
+        assert_eq!(parse_bounded_mcp_json(&body), Err(McpBodyError::TooLarge));
+    }
 }
