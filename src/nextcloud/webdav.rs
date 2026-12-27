@@ -365,7 +365,7 @@ pub fn parse_multistatus(xml: &str, username: &str) -> Result<Vec<DavEntry>> {
                     buf.clear();
                     continue;
                 }
-                let text = e.unescape().unwrap_or_default().into_owned();
+                let text = decode_xml_text(&e);
                 match current_tag.as_str() {
                     "href" if href.is_empty() => href = text,
                     "displayname" if in_prop => displayname = text,
@@ -475,6 +475,15 @@ pub fn relative_files_path(href: &str, username: &str) -> String {
         }
     }
     decoded.trim_matches('/').to_string()
+}
+
+fn decode_xml_text(event: &quick_xml::events::BytesText<'_>) -> String {
+    match event.decode() {
+        Ok(decoded) => quick_xml::escape::unescape(&decoded)
+            .map(|value| value.into_owned())
+            .unwrap_or_else(|_| decoded.into_owned()),
+        Err(_) => String::new(),
+    }
 }
 
 fn local_name(raw: &[u8]) -> String {
