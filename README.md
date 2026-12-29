@@ -219,6 +219,18 @@ cargo build --release
 
 CI runs those commands on Ubuntu, macOS, and Windows.
 
+## Releases
+
+[Release Please](https://github.com/googleapis/release-please) opens a release pull request from Conventional Commits on `main`. Merging that pull request updates `CHANGELOG.md` and `Cargo.toml`. With `handleGHRelease: true`, the Release Please GitHub App then tags the version and publishes a GitHub Release. A separate workflow, triggered by `release: published`, builds `grok-nextcloud` for the Linux, macOS, and Windows runner architectures and attaches the archives.
+
+The current version baseline is `0.1.0`, matching `Cargo.toml`. Configuration lives in `release-please-config.json`, `.release-please-manifest.json`, and `.github/release-please.yml`.
+
+### Install the Release Please app
+
+An owner of the `trekkie-ninja` organization installs the [Release Please GitHub App](https://github.com/apps/release-please) and grants it access to `grok-nextcloud`. The app opens the release pull request, so the repository does not need **Allow GitHub Actions to create and approve pull requests**, and it does not need a personal access token or app-token Actions secret.
+
+The public app page currently says the bot is deprecated and was planned for turndown on August 13, 2025. Confirm that the install page still lets `trekkie-ninja` install it before relying on automated releases.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
