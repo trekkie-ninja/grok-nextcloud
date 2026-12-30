@@ -5,18 +5,16 @@ updates:
     schedule:
       interval: weekly
     groups:
-      cargo-minor-patch:
+      cargo-all:
         applies-to: version-updates
-        update-types:
-          - minor
-          - patch
+        patterns:
+          - "*"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
     groups:
-      actions-minor-patch:
+      github-actions-all:
         applies-to: version-updates
-        update-types:
-          - minor
-          - patch
+        patterns:
+          - "*"
