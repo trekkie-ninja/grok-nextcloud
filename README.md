@@ -221,15 +221,19 @@ CI runs those commands on Ubuntu, macOS, and Windows.
 
 ## Releases
 
-[Release Please](https://github.com/googleapis/release-please) opens a release pull request from Conventional Commits on `main`. Merging that pull request updates `CHANGELOG.md` and `Cargo.toml`. With `handleGHRelease: true`, the Release Please GitHub App then tags the version and publishes a GitHub Release. A separate workflow, triggered by `release: published`, builds `grok-nextcloud` for the Linux, macOS, and Windows runner architectures and attaches the archives.
+[`googleapis/release-please-action`](https://github.com/googleapis/release-please-action) opens a release pull request from Conventional Commits on `main`. Merging that pull request updates `CHANGELOG.md` and `Cargo.toml`, tags the version, and publishes a GitHub Release. The same workflow then builds `grok-nextcloud` for the Linux, macOS, and Windows runner architectures and attaches the archives. Those binary jobs run when release-please reports `release_created`, because a release created with the default `GITHUB_TOKEN` does not start a separate `release: published` workflow.
 
-The current version baseline is `0.1.0`, matching `Cargo.toml`. Configuration lives in `release-please-config.json`, `.release-please-manifest.json`, and `.github/release-please.yml`.
+The current version baseline is `0.1.0`, matching `Cargo.toml`. Configuration lives in `release-please-config.json` and `.release-please-manifest.json`.
 
-### Install the Release Please app
+### Repository settings the owner must enable
 
-An owner of the `trekkie-ninja` organization installs the [Release Please GitHub App](https://github.com/apps/release-please) and grants it access to `grok-nextcloud`. The app opens the release pull request, so the repository does not need **Allow GitHub Actions to create and approve pull requests**, and it does not need a personal access token or app-token Actions secret.
+1. Turn on **Allow GitHub Actions to create and approve pull requests**.
+   - Organization: **Settings → Actions → General → Workflow permissions**
+   - Repository: **Settings → Actions → General → Workflow permissions**
+   If the organization setting is off, the repository cannot override it. Without this, release-please cannot open the release pull request.
 
-The public app page currently says the bot is deprecated and was planned for turndown on August 13, 2025. Confirm that the install page still lets `trekkie-ninja` install it before relying on automated releases.
+2. Optional, recommended: create a GitHub App with **Contents: Read and write**, **Pull requests: Read and write**, and **Issues: Read and write**, install it on `grok-nextcloud`, and store its credentials as the Actions secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`.
+   When both secrets exist, the release workflow mints an installation token with `actions/create-github-app-token` and passes it to release-please. Release pull requests opened with that token trigger CI, CodeQL, and the security audit. If either secret is missing, the workflow falls back to `GITHUB_TOKEN`. Release pull requests opened with the default `GITHUB_TOKEN` do **not** trigger those workflows.
 
 ## License
 
