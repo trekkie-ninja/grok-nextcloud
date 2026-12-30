@@ -1,0 +1,7 @@
+# cargo-deny configuration for grok-nextcloud.
+# CI runs `cargo deny check advisories`, which covers RustSec advisories and yanked crates.
+
+[advisories]
+yanked = "deny"
+unmaintained = "workspace"
+unsound = "workspace"

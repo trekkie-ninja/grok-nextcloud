@@ -1,0 +1,20 @@
+[Unit]
+Description=Grok Nextcloud MCP server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.cargo/bin/grok-nextcloud serve --bind 127.0.0.1 --port 17375
+Restart=on-failure
+RestartSec=3
+Environment=RUST_LOG=info
+# Optional: keep the connector read-only
+# Environment=GROK_NEXTCLOUD_READ_ONLY=true
+# Credentials can also live in the config file written by `grok-nextcloud init`.
+# Environment=NEXTCLOUD_URL=https://cloud.example.com
+# Environment=NEXTCLOUD_USERNAME=alice
+# Environment=NEXTCLOUD_APP_PASSWORD=xxxxx-xxxxx-xxxxx-xxxxx-xxxxx
+
+[Install]
+WantedBy=default.target

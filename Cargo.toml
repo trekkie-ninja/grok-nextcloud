@@ -1,0 +1,42 @@
+[package]
+name = "grok-nextcloud"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+description = "Streamable HTTP MCP server that connects Grok Bot and other MCP clients to a self-hosted Nextcloud instance"
+license = "MIT"
+repository = "https://github.com/trekkie-ninja/grok-nextcloud"
+readme = "README.md"
+keywords = ["mcp", "nextcloud", "webdav", "grok"]
+categories = ["command-line-utilities", "web-programming::http-server"]
+
+[lib]
+name = "grok_nextcloud"
+path = "src/lib.rs"
+
+[[bin]]
+name = "grok-nextcloud"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "query"] }
+base64 = "0.22"
+clap = { version = "4", features = ["derive", "env"] }
+quick-xml = "0.41"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+subtle = "2"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "io-util", "sync", "time"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,9 @@
+# rust/unsafe-deserialization does not treat a byte-length check as a barrier.
+# bounded_mcp_body returns the request body only when it fits MAX_MCP_BODY_BYTES,
+# and parse_bounded_mcp_json is the only caller that deserializes that value.
+extensions:
+  - addsTo:
+      pack: codeql/rust-all
+      extensible: barrierModel
+    data:
+      - ["grok_nextcloud::mcp::http::bounded_mcp_body", "ReturnValue", "unsafe-deserialization", "manual"]
